@@ -167,34 +167,25 @@ public class TileNodeLinker extends TileEntity implements IWandable {
     }
 
     public boolean instabilityCheck() {
+        if (hasStabilizerBlock()) {
+            instability = 0;
+            return true;
+        }
+
         if (this.instability > 0 && this.worldObj.rand.nextInt(50) <= this.instability) {
             int rnd = this.worldObj.rand.nextInt(this.instability);
             if (rnd == 49) {
-                // if a block of Ichorium is above dont explode or harm node
-                if (!hasStabilizerBlock()) {
-                    instability -= explodeTransmitter();
-                }
+                instability -= explodeTransmitter();
+            } else if (rnd >= 45) {
+                instability -= harmTransmitter();
+            } else if (rnd >= 31) {
+                instability -= wisp();
+            } else if (rnd >= 20) {
+                instability -= zap();
+            } else if (rnd >= 10) {
+                instability -= fluxNode();
             } else {
-                if (rnd >= 45) {
-                    // if a block of Ichorium is above dont explode or harm node
-                    if (!hasStabilizerBlock()) {
-                        instability -= harmTransmitter();
-                    }
-                } else {
-                    if (rnd >= 31) {
-                        instability -= wisp();
-                    } else {
-                        if (rnd >= 20) {
-                            instability -= zap();
-                        } else {
-                            if (rnd >= 10) {
-                                instability -= fluxNode();
-                            } else {
-                                instability -= fluxTransmission();
-                            }
-                        }
-                    }
-                }
+                instability -= fluxTransmission();
             }
             return false;
         }
@@ -276,7 +267,11 @@ public class TileNodeLinker extends TileEntity implements IWandable {
         int fluxMeta = this.worldObj.rand.nextInt(8);
         int pos = 2 + this.worldObj.rand.nextInt(4);
         ForgeDirection off = ForgeDirection.VALID_DIRECTIONS[pos];
-        this.worldObj.setBlock(x + off.offsetX, y - 1, z + off.offsetZ, ConfigBlocks.blockFluxGoo, fluxMeta, 3);
+
+        int px = x + off.offsetX;
+        int pz = z + off.offsetZ;
+        if (canPlaceBlockAt(px, y - 1, pz))
+            this.worldObj.setBlock(px, y - 1, pz, ConfigBlocks.blockFluxGoo, fluxMeta, 3);
         return 5;
     }
 
@@ -286,7 +281,8 @@ public class TileNodeLinker extends TileEntity implements IWandable {
         int y = side ? MathHelper.floor_double(linkCoord.y) : yCoord;
         int z = side ? MathHelper.floor_double(linkCoord.z) : zCoord;
         int fluxMeta = this.worldObj.rand.nextInt(8);
-        this.worldObj.setBlock(x, y + 2, z, ConfigBlocks.blockFluxGas, fluxMeta, 3);
+
+        if (canPlaceBlockAt(x, y + 2, z)) this.worldObj.setBlock(x, y + 2, z, ConfigBlocks.blockFluxGas, fluxMeta, 3);
         return 3;
     }
 
@@ -380,6 +376,14 @@ public class TileNodeLinker extends TileEntity implements IWandable {
             .addChatMessage(new ChatComponentText(StatCollector.translateToLocal("tb.txt.linkStarted")));
 
         return paramItemStack;
+    }
+
+    private boolean canPlaceBlockAt(int x, int y, int z) {
+        // ignore unloaded
+        if (!worldObj.blockExists(x, y, z)) return false;
+
+        Block b = worldObj.getBlock(x, y, z);
+        return b.isAir(worldObj, x, y, z) || b.isReplaceable(worldObj, x, y, z);
     }
 
     @Override
