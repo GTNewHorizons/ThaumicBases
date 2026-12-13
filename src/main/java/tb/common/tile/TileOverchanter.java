@@ -37,7 +37,7 @@ public class TileOverchanter extends TileEntity implements ISidedInventory, IWan
     public ItemStack inventory;
 
     public int enchantingTicks;
-    public int xpToAbsorb;
+    public int xpToAbsorb = xp30lv;
     public boolean isEnchantingStarted;
 
     public static final int xp30lv = 825;
@@ -338,7 +338,7 @@ public class TileOverchanter extends TileEntity implements ISidedInventory, IWan
                 if (p.experienceLevel >= lvlsleft) {
                     p.attackEntityFrom(DamageSource.magic, 8);
                     this.worldObj.playSoundEffect(p.posX, p.posY, p.posZ, "thaumcraft:zap", 1F, 1.0F);
-                    p.experienceLevel -= lvlsleft;
+                    p.addExperienceLevel(-lvlsleft);
                     this.xpToAbsorb = 0;
                     // If anyone else wants to implement the exact formula for experience draining, you can
                     return;

@@ -104,7 +104,7 @@ public class ContainerVoidAnvil extends ContainerRepair {
                 ContainerVoidAnvil.this.maximumCost = 0;
 
                 if (!p_82870_1_.capabilities.isCreativeMode && !wrld.isRemote
-                    && wrld.getBlock(ax, ay, az) == TBBlocks.thaumicAnvil
+                    && wrld.getBlock(ax, ay, az) == TBBlocks.voidAnvil
                     && p_82870_1_.getRNG()
                         .nextFloat() < breakChance) {
                     int i1 = wrld.getBlockMetadata(ax, ay, az);
