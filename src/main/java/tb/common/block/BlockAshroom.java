@@ -1,7 +1,7 @@
 package tb.common.block;
 
-import java.awt.Color;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -9,11 +9,14 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
+import com.google.common.collect.ImmutableMap;
+
+import cpw.mods.fml.common.network.NetworkRegistry;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
+import tb.core.TBCore;
+import tb.network.proxy.PacketFXPrimalShroom;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.wands.IWandable;
-import thaumcraft.client.fx.ParticleEngine;
-import thaumcraft.client.fx.particles.FXSparkle;
 import thaumcraft.common.entities.EntityAspectOrb;
 import thaumcraft.common.items.wands.ItemWandCasting;
 
@@ -64,9 +67,11 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
     @Override
     public void onBlockHarvested(World world, int x, int y, int z, int metadata, EntityPlayer player) {
         if (metadata >= this.growthStages - 1) {
-            getAspectDrops(world).forEach((aspect, orbSize) -> {
-                EntityAspectOrb orb = new EntityAspectOrb(world, x, y, z, aspect, orbSize);
-                if (!world.isRemote) world.spawnEntityInWorld(orb);
+            getAspectDrops(world, Aspect.getPrimalAspects()).forEach((aspect, orbSize) -> {
+                if (!world.isRemote) {
+                    EntityAspectOrb orb = new EntityAspectOrb(world, x, y, z, aspect, orbSize);
+                    world.spawnEntityInWorld(orb);
+                }
             });
         }
         super.onBlockHarvested(world, x, y, z, metadata, player);
@@ -76,53 +81,26 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
     public int onWandRightClick(final World world, final ItemStack wandStack, final EntityPlayer player, final int x, final int y, final int z, final int side, final int metadata) {
         if (wandStack.getItem() instanceof final ItemWandCasting wandItem && metadata >= this.growthStages - 1) {
             if (!world.isRemote) {
-                final Map<Aspect, Integer> aspects = getAspectDrops(world);
-                boolean shouldRevert = false;
+                final ArrayList<Aspect> availableAspects = new ArrayList<>();
+                for (Aspect primal : Aspect.getPrimalAspects()) {
+                    if (wandItem.addVis(wandStack, primal, 1, false) < 1) {
+                        availableAspects.add(primal);
+                    }
+                }
 
+                if (availableAspects.isEmpty()) {
+                    return 0;
+                }
+
+                final Map<Aspect, Integer> aspects = getAspectDrops(world, availableAspects);
                 for (Map.Entry<Aspect, Integer> entry : aspects.entrySet()) {
-                    final Aspect aspect = entry.getKey();
-                    final int amount = entry.getValue();
-
-                    final int remainder = wandItem.addVis(wandStack, aspect, amount, true);
-                    if (remainder < amount) {
-                        shouldRevert = true;
-                    }
+                    wandItem.addVis(wandStack, entry.getKey(), entry.getValue(), true);
                 }
 
-                if (shouldRevert) {
-                    world.playSoundEffect(x, y, z, "random.orb", 0.1F, 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
-
-                    if (!aspects.isEmpty()) {
-                        final int degreesPerParticle = 360 / aspects.size();
-
-                        int i = 0;
-                        for (Map.Entry<Aspect, Integer> entry : aspects.entrySet()) {
-                            final Aspect aspect = entry.getKey();
-                            final int magnitude = entry.getValue();
-                            final Color color = new Color(aspect.getColor());
-
-                            FXSparkle fx = new FXSparkle(
-                                    world,
-                                    x + 0.5 + 0.25 * Math.sin(Math.toRadians(i * degreesPerParticle + world.rand.nextInt(degreesPerParticle))),
-                                    y + 0.5 + (-0.125 + world.rand.nextDouble() * 0.125),
-                                    z + 0.5 + 0.25 * Math.cos(Math.toRadians(i * degreesPerParticle + world.rand.nextInt(degreesPerParticle))),
-                                    (float)magnitude,
-                                    color.getRed() / 255f,
-                                    color.getGreen() / 255f,
-                                    color.getBlue() / 255f,
-                                    3
-                            );
-                            fx.noClip = true;
-                            fx.setGravity(-0.125f);
-                            ParticleEngine.instance.addEffect(world, fx);
-
-                            i++;
-                        }
-                    }
-
-                    world.setBlockMetadataWithNotify(x, y, z, 0, 3);
-                    return 1;
-                }
+                world.playSoundEffect(x, y, z, "random.orb", 0.1F, 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
+                TBCore.network.sendToAllAround(new PacketFXPrimalShroom(aspects, x, y, z), new NetworkRegistry.TargetPoint(world.provider.dimensionId, x, y, z, 32));
+                world.setBlockMetadataWithNotify(x, y, z, 0, 3);
+                return 1;
             }
         }
 
@@ -140,15 +118,23 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
     @Override
     public void onWandStoppedUsing(final ItemStack var1, final World var2, final EntityPlayer var3, final int var4) {}
 
-    private Map<Aspect, Integer> getAspectDrops(World world) {
+    private Map<Aspect, Integer> getAspectDrops(World world, List<Aspect> allowedAspects) {
+        if (allowedAspects.isEmpty()) {
+            return ImmutableMap.of();
+        }
+
         // should be close enough to the rate of the old logic.
         final int dropCount = 8 + (int) Math.round(world.rand.nextDouble() * 11.76742);
-        final ArrayList<Aspect> primals = Aspect.getPrimalAspects();
         final Map<Aspect, Integer> results = new Object2IntArrayMap<>();
 
-        for (int i = 0; i < dropCount; i++) {
-            final Aspect aspect = primals.get(world.rand.nextInt(primals.size()));
-            results.merge(aspect, 1, Integer::sum);
+        if (allowedAspects.size() == 1) {
+            // noinspection SequencedCollectionMethodCanBeUsed
+            results.put(allowedAspects.get(0), dropCount);
+        } else {
+            for (int i = 0; i < dropCount; i++) {
+                final Aspect aspect = allowedAspects.get(world.rand.nextInt(allowedAspects.size()));
+                results.merge(aspect, 1, Integer::sum);
+            }
         }
 
         return results;
