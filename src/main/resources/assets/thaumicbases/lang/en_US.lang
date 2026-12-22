@@ -316,7 +316,8 @@ tb.rec.redlon.page.0=Even though thaumaturgy is a magical art and is not related
 
 tc.research_name.TB.Ashroom=Primal Shrooms
 tc.research_text.TB.Ashroom=Is it getting tipsy yet?
-tb.rec.ashroom.page.0=Those vishrooms were bugging thaumaturges for quite a while. What are they? Why are there so many in the magical forest? What are they even useful for? You think, that you can finally answer this question. It seems like those vishrooms are just a huge storage of aspects... Without the ability to burst them. Who have done that to the poor shrooms stays unknown, but you have managed to restore that ability through a very simple crucible magic. If you let your new Primal Shrooms grow and then harvest them they will cover everything around themselves in a rain of primal aspect orbs!
+tb.rec.ashroom.page.0=Those vishrooms were bugging thaumaturges for quite a while. What are they? Why are there so many in the magical forest? What are they even useful for? You think, that you can finally answer this question. It seems like those vishrooms are just a huge storage of aspects... Without the ability to burst them. Who could have done that to the poor shrooms stays unknown, but you have managed to restore that ability through a very simple crucible magic. If you let your new Primal Shrooms grow and then harvest them they will cover everything around themselves in a rain of primal aspect orbs!
+tb.rec.ashroom.page.1=Or, for the more discreet thaumaturge, you can use a wand on a fully grown Primal Shroom to harvest its vis directly, without all the messy orbs. As a bonus, you won't need to replant them!
 
 tc.research_name.TB.Flaxium=Fluxium
 tc.research_text.TB.Flaxium=So much pollution!

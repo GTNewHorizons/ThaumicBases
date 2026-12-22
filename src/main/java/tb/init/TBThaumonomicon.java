@@ -2777,7 +2777,10 @@ public class TBThaumonomicon {
                 2,
                 new ItemStack(TBBlocks.ashroom)).setParents("TB.Aurelia")
                     .setConcealed()
-                    .setPages(new ResearchPage("tb.rec.ashroom.page.0"), new ResearchPage(aspectShroomRec))
+                    .setPages(
+                        new ResearchPage("tb.rec.ashroom.page.0"),
+                        new ResearchPage("tb.rec.ashroom.page.1"),
+                        new ResearchPage(aspectShroomRec))
                     .registerResearchItem();
 
             new ResearchItem(

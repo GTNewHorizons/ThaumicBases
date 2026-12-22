@@ -1,5 +1,6 @@
 package tb.common.block;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Random;
@@ -11,7 +12,8 @@ import net.minecraft.world.World;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.wands.IWandable;
-import thaumcraft.common.Thaumcraft;
+import thaumcraft.client.fx.ParticleEngine;
+import thaumcraft.client.fx.particles.FXSparkle;
 import thaumcraft.common.entities.EntityAspectOrb;
 import thaumcraft.common.items.wands.ItemWandCasting;
 
@@ -89,7 +91,35 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
 
                 if (shouldRevert) {
                     world.playSoundEffect(x, y, z, "random.orb", 0.1F, 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
-                    Thaumcraft.proxy.blockSparkle(world, x, y, z, 0, 3);
+
+                    if (!aspects.isEmpty()) {
+                        final int degreesPerParticle = 360 / aspects.size();
+
+                        int i = 0;
+                        for (Map.Entry<Aspect, Integer> entry : aspects.entrySet()) {
+                            final Aspect aspect = entry.getKey();
+                            final int magnitude = entry.getValue();
+                            final Color color = new Color(aspect.getColor());
+
+                            FXSparkle fx = new FXSparkle(
+                                    world,
+                                    x + 0.5 + 0.25 * Math.sin(Math.toRadians(i * degreesPerParticle + world.rand.nextInt(degreesPerParticle))),
+                                    y + 0.5 + (-0.125 + world.rand.nextDouble() * 0.125),
+                                    z + 0.5 + 0.25 * Math.cos(Math.toRadians(i * degreesPerParticle + world.rand.nextInt(degreesPerParticle))),
+                                    (float)magnitude,
+                                    color.getRed() / 255f,
+                                    color.getGreen() / 255f,
+                                    color.getBlue() / 255f,
+                                    3
+                            );
+                            fx.noClip = true;
+                            fx.setGravity(-0.125f);
+                            ParticleEngine.instance.addEffect(world, fx);
+
+                            i++;
+                        }
+                    }
+
                     world.setBlockMetadataWithNotify(x, y, z, 0, 3);
                     return 1;
                 }
