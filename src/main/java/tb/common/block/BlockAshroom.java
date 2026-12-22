@@ -66,12 +66,10 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
 
     @Override
     public void onBlockHarvested(World world, int x, int y, int z, int metadata, EntityPlayer player) {
-        if (metadata >= this.growthStages - 1) {
+        if (!world.isRemote && metadata >= this.growthStages - 1) {
             getAspectDrops(world, Aspect.getPrimalAspects()).forEach((aspect, orbSize) -> {
-                if (!world.isRemote) {
-                    EntityAspectOrb orb = new EntityAspectOrb(world, x, y, z, aspect, orbSize);
-                    world.spawnEntityInWorld(orb);
-                }
+                EntityAspectOrb orb = new EntityAspectOrb(world, x, y, z, aspect, orbSize);
+                world.spawnEntityInWorld(orb);
             });
         }
         super.onBlockHarvested(world, x, y, z, metadata, player);
@@ -79,29 +77,27 @@ public class BlockAshroom extends BlockTBPlant implements IWandable {
 
     @Override
     public int onWandRightClick(final World world, final ItemStack wandStack, final EntityPlayer player, final int x, final int y, final int z, final int side, final int metadata) {
-        if (wandStack.getItem() instanceof final ItemWandCasting wandItem && metadata >= this.growthStages - 1) {
-            if (!world.isRemote) {
-                final ArrayList<Aspect> availableAspects = new ArrayList<>();
-                for (Aspect primal : Aspect.getPrimalAspects()) {
-                    if (wandItem.addVis(wandStack, primal, 1, false) < 1) {
-                        availableAspects.add(primal);
-                    }
+        if (!world.isRemote && wandStack.getItem() instanceof final ItemWandCasting wandItem && metadata >= this.growthStages - 1) {
+            final ArrayList<Aspect> availableAspects = new ArrayList<>();
+            for (Aspect primal : Aspect.getPrimalAspects()) {
+                if (wandItem.addVis(wandStack, primal, 1, false) < 1) {
+                    availableAspects.add(primal);
                 }
-
-                if (availableAspects.isEmpty()) {
-                    return 0;
-                }
-
-                final Map<Aspect, Integer> aspects = getAspectDrops(world, availableAspects);
-                for (Map.Entry<Aspect, Integer> entry : aspects.entrySet()) {
-                    wandItem.addVis(wandStack, entry.getKey(), entry.getValue(), true);
-                }
-
-                world.playSoundEffect(x, y, z, "random.orb", 0.1F, 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
-                TBCore.network.sendToAllAround(new PacketFXPrimalShroom(aspects, x, y, z), new NetworkRegistry.TargetPoint(world.provider.dimensionId, x, y, z, 32));
-                world.setBlockMetadataWithNotify(x, y, z, 0, 3);
-                return 1;
             }
+
+            if (availableAspects.isEmpty()) {
+                return 0;
+            }
+
+            final Map<Aspect, Integer> aspects = getAspectDrops(world, availableAspects);
+            for (Map.Entry<Aspect, Integer> entry : aspects.entrySet()) {
+                wandItem.addVis(wandStack, entry.getKey(), entry.getValue(), true);
+            }
+
+            world.playSoundEffect(x, y, z, "random.orb", 0.1F, 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
+            TBCore.network.sendToAllAround(new PacketFXPrimalShroom(aspects, x, y, z), new NetworkRegistry.TargetPoint(world.provider.dimensionId, x, y, z, 32));
+            world.setBlockMetadataWithNotify(x, y, z, 0, 3);
+            return 1;
         }
 
         return 0;
