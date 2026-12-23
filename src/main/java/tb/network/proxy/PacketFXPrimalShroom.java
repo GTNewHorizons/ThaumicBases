@@ -1,6 +1,6 @@
 package tb.network.proxy;
 
-import java.awt.*;
+import java.awt.Color;
 import java.util.Map;
 
 import net.minecraft.world.World;
