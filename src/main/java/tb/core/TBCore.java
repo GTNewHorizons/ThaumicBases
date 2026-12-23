@@ -31,6 +31,7 @@ import tb.init.TBItems;
 import tb.init.TBRecipes;
 import tb.init.TBThaumonomicon;
 import tb.init.TBTiles;
+import tb.network.proxy.PacketFXPrimalShroom;
 import tb.network.proxy.PacketTB;
 import tb.network.proxy.TBNetworkManager;
 import tb.network.proxy.TBServer;
@@ -93,6 +94,7 @@ public class TBCore {
         network = NetworkRegistry.INSTANCE.newSimpleChannel("thaumbases");
         network.registerMessage(TBNetworkManager.class, PacketTB.class, 0, Side.SERVER);
         network.registerMessage(TBNetworkManager.class, PacketTB.class, 0, Side.CLIENT);
+        network.registerMessage(PacketFXPrimalShroom.class, PacketFXPrimalShroom.class, 1, Side.CLIENT);
     }
 
     @EventHandler
