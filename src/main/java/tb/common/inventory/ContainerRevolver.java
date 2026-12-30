@@ -30,7 +30,7 @@ public class ContainerRevolver extends Container {
         this.stack = inv.getCurrentItem();
         this.blockedSlot = inv.currentItem + 28;
 
-        addSlotToContainer(new Slot(this.input, 0, 80, 32));
+        addSlotToContainer(new JarSlot(this.input, 0, 80, 32));
 
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 9; j++) addSlotToContainer(new Slot(inv, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
@@ -74,7 +74,11 @@ public class ContainerRevolver extends Container {
     }
 
     public ItemStack slotClick(int par1, int par2, int par3, EntityPlayer par4EntityPlayer) {
-        if (par1 == this.blockedSlot) return null;
+        // The open revolver has to stay in the hand, so its number key does nothing either
+        if (par1 == this.blockedSlot || par3 == 2 && par2 == this.blockedSlot - 28
+            || !canInteractWith(par4EntityPlayer)) {
+            return null;
+        }
 
         InventoryPlayer inventoryplayer = par4EntityPlayer.inventory;
         if (par1 != 0 || this.input.isItemValidForSlot(par1, inventoryplayer.getItemStack())
@@ -85,35 +89,30 @@ public class ContainerRevolver extends Container {
     }
 
     public boolean canInteractWith(EntityPlayer p) {
-        return true;
+        return p.worldObj.isRemote || p.getHeldItem() == this.stack && hasRevolver();
     }
 
-    public void putStackInSlot(int slot, ItemStack stk) {
-        if (this.input.isItemValidForSlot(slot, stk)) super.putStackInSlot(slot, stk);
+    private boolean hasRevolver() {
+        return this.worldObj.isRemote || this.player.inventory.getStackInSlot(this.blockedSlot - 28) == this.stack;
     }
 
-    public void onContainerClosed(EntityPlayer p) {
-        if (!this.worldObj.isRemote) {
-            ItemStack var3 = this.input.getStackInSlotOnClosing(0);
-            if (var3 != null) {
-                NBTTagCompound var4 = new NBTTagCompound();
-                var3.writeToNBT(var4);
-                this.stack.setTagInfo("jar", var4);
-                this.stack.getTagCompound()
-                    .setBoolean("hasJar", true);
-            } else {
-                this.stack.setTagInfo("jar", new NBTTagCompound());
-                this.stack.getTagCompound()
-                    .setBoolean("hasJar", false);
-            }
-
-            if (this.player == null) return;
-
-            if (this.player.getHeldItem() != null && this.player.getHeldItem()
-                .isItemEqual(this.stack)) this.player.setCurrentItemOrArmor(0, this.stack);
-
-            this.player.inventory.markDirty();
+    /** Saved on every change, a window that gets cut off (lost connection) is only closed after the player is saved. */
+    public void onCraftMatrixChanged(IInventory inventory) {
+        super.onCraftMatrixChanged(inventory);
+        if (this.worldObj.isRemote || this.stack == null) {
+            return;
         }
+
+        ItemStack jar = this.input.getStackInSlot(0);
+        NBTTagCompound jarTag = new NBTTagCompound();
+        if (jar != null) {
+            jar.writeToNBT(jarTag);
+        }
+
+        this.stack.setTagInfo("jar", jarTag);
+        this.stack.getTagCompound()
+            .setBoolean("hasJar", jar != null);
+        this.player.inventory.markDirty();
     }
 
     protected boolean mergeItemStack(ItemStack par1ItemStack, int par2, int par3, boolean par4, int limit) {
@@ -177,5 +176,21 @@ public class ContainerRevolver extends Container {
             }
         }
         return var5;
+    }
+
+    /** Only takes jars with something in them, and is shut once the revolver has left its slot. */
+    private class JarSlot extends Slot {
+
+        public JarSlot(IInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        public ItemStack getStack() {
+            return hasRevolver() ? super.getStack() : null;
+        }
+
+        public boolean isItemValid(ItemStack stk) {
+            return hasRevolver() && this.inventory.isItemValidForSlot(0, stk);
+        }
     }
 }
